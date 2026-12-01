@@ -107,6 +107,42 @@ export function startGame({ gfx, world, L, isTouch, reduceMotion, save, persist 
   vendor.label = () => (vendor.state === 'sleep' ? 'Hablar con el chipero' : 'Comprarle chipá al de la bici ($10)');
   vendor.talk = () => { if (vendor.state === 'sleep') { say('El chipero', 'Zzz... Volvé después de la siesta, chamigo. Zzz...'); return; } if (save.money >= 10) { save.money -= 10; persist(); say('El chipero', rpick(['¡Chipá caliente, recién salido del horno!', 'Llevá dos, que el segundo es más rico.', 'Este chipá tiene receta de mi abuela.'])); } else say('El chipero', '¡Sin plata no hay chipá! Bueno... tomá uno, pero no le digas a nadie.'); hyd = Math.min(100, hyd + 35); beep(); if (flor.task === 'chipa' && !flor.has) { flor.has = true; toast('Ya tenés el chipá para Flor. Llevalo a casa.'); } };
 
+
+  // ---------- the family pets, modeled from their photos ----------
+  const RBG = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 16, 12);
+  function makePet(name) {
+    const g = new THREE.Group(); const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.95 }, o));
+    const add = (geo, m, sx, sy, sz, x, y, z, rx = 0) => { const k = new THREE.Mesh(geo, m); k.scale.set(sx, sy, sz); k.position.set(x, y, z); k.rotation.x = rx; k.castShadow = true; g.add(k); return k; };
+    const black = M('#111111', { roughness: 0.4 });
+    if (name === 'Boo') {
+      const white = M('#f3f1ec'), dark = M('#2a2522'), brown = M('#7a5a40'), eye = M('#b9c43c', { emissive: 0x3a4000, roughness: 0.3 });
+      add(SPH, white, 0.2, 0.19, 0.36, 0, 0.33, 0);                      // long fluffy body
+      add(SPH, dark, 0.15, 0.08, 0.2, 0.04, 0.48, -0.1); add(SPH, brown, 0.08, 0.05, 0.09, -0.09, 0.45, -0.02);
+      add(SPH, white, 0.17, 0.16, 0.15, 0, 0.36, 0.24);                  // chest ruff
+      for (const [x, z] of [[0.09, 0.2], [-0.09, 0.2], [0.09, -0.2], [-0.09, -0.2]]) add(RBG, white, 0.08, 0.22, 0.08, x, 0.11, z);
+      add(SPH, white, 0.17, 0.15, 0.15, 0, 0.6, 0.34);                   // head
+      add(SPH, dark, 0.172, 0.08, 0.15, 0, 0.67, 0.32);                  // black cap
+      for (const s of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 4), dark); ear.position.set(s * 0.09, 0.79, 0.33); ear.castShadow = true; g.add(ear); add(SPH, eye, 0.03, 0.022, 0.015, s * 0.062, 0.61, 0.48); add(SPH, black, 0.008, 0.02, 0.01, s * 0.062, 0.61, 0.493); }
+      add(SPH, M('#f0a0a8'), 0.02, 0.014, 0.012, 0, 0.56, 0.49);
+      add(RBG, dark, 0.09, 0.42, 0.09, 0, 0.5, -0.4, -0.5);              // fluffy tail
+    } else {
+      const roma = name === 'Roma';
+      const fur = M(roma ? '#f4f1ea' : '#e2c08a'), face = M(roma ? '#f7f5f0' : '#efd6aa'), ears = M(roma ? '#b9b4ad' : '#c8975a');
+      add(SPH, fur, 0.21, 0.19, 0.3, 0, 0.36, 0);                        // fluffy body
+      add(SPH, fur, 0.18, 0.18, 0.13, 0, 0.4, 0.2);                      // chest
+      for (const [x, z] of [[0.11, 0.18], [-0.11, 0.18], [0.11, -0.17], [-0.11, -0.17]]) add(RBG, fur, 0.1, 0.22, 0.1, x, 0.11, z);
+      add(SPH, fur, 0.2, 0.19, 0.18, 0, 0.64, 0.3);                      // round head
+      add(SPH, fur, 0.17, 0.08, 0.15, 0, 0.78, 0.28);                    // top knot
+      add(SPH, face, 0.1, 0.08, 0.08, 0, 0.58, 0.45);                    // muzzle
+      add(SPH, black, 0.038, 0.03, 0.03, 0, 0.61, 0.53);                 // nose
+      for (const s of [-1, 1]) { add(SPH, black, 0.03, 0.032, 0.02, s * 0.07, 0.68, 0.45); add(SPH, ears, 0.07, 0.15, 0.08, s * 0.18, 0.58, 0.27); }
+      add(SPH, fur, 0.1, 0.1, 0.12, 0, 0.56, -0.3);                      // curled tail
+      if (roma) { const pink = M('#e8736f'); add(RBG, pink, 0.4, 0.17, 0.22, 0, 0.42, 0.08); add(RBG, black, 0.41, 0.03, 0.23, 0, 0.5, 0.08); }
+      else add(RBG, M('#f4a98a'), 0.07, 0.05, 0.03, 0.19, 0.74, 0.32);   // peach bow
+    }
+    g.scale.setScalar(1.5); return g;
+  }
+  const homePets = ['Roma', 'Sienna', 'Boo'].map((n, i) => { const m = makePet(n); const f = L.casa.f; m.position.set(S.casaDoor.x + (-f.nz) * (i - 1) * 1.8 + f.nx * 0.6, 0.17, S.casaDoor.z + f.nx * (i - 1) * 1.8 + f.nz * 0.6); m.rotation.y = Math.atan2(-f.nx, -f.nz) + (i - 1) * 0.3; scene.add(m); return m; });
   // ---------- golds ----------
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xffcf3a, emissive: 0x6b4a00, metalness: 0.8, roughness: 0.3 });
   const GOLD_POS = [S.plaza, bridgeAt(0.22), S.faro, rp(P.libertad), S.boca, S.mandiyu, S.corso, S.catedral, S.torreC, S.chacoFar];
@@ -324,25 +360,23 @@ export function startGame({ gfx, world, L, isTouch, reduceMotion, save, persist 
       update(s, dt) { s.cd -= dt; s.t -= dt; timer(s.t); meter('Choques', s.hits / 3, '#7ad36b'); if (s.hits >= 3) return WIN; if (s.t <= 0) return { fail: 'El ladrón se escapó con el termo. Don Ramón va a tener que comprar otro.' }; },
       cleanup(s) { if (s.v) removeDyn(s.v); } },
     { id: 'mascotas', title: 'Roma, Sienna y Boo', giver: 'En casa', color: '#ff8fc7', at: S.casa, reward: 800,
-      intro: 'Roma, Sienna y Boo se escaparon. Roma anda por la Plaza 25 de Mayo, Sienna por el faro del Parque Mitre y Boo siempre va donde hay música. Traelas a casa.', win: 'Roma, Sienna y Boo están en casa. Boo te ignora, como corresponde.',
+      intro: 'Roma, Sienna y Boo se escaparon. Roma, la blanquita de pechera rosa, anda por la Plaza 25 de Mayo. Sienna, la rubia del moñito, por el faro del Parque Mitre. Y Boo siempre va donde hay música. Traelas a casa.', win: 'Roma, Sienna y Boo están en casa. Boo te ignora, como corresponde.',
       start(s) {
-        const dog = (c, d) => { const g = new THREE.Group(); const m1 = new THREE.MeshStandardMaterial({ color: c }), m2 = new THREE.MeshStandardMaterial({ color: d }); const add = (w, h, dd, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), m); k.position.set(x, y, z); k.castShadow = true; g.add(k); }; add(0.9, 0.8, 1.9, 0, 1.15, 0, m1); add(0.8, 0.75, 0.85, 0, 1.65, 1.2, m1); add(0.46, 0.36, 0.5, 0, 1.48, 1.78, m2); add(0.2, 0.5, 0.32, 0.42, 1.75, 1.05, m2); add(0.2, 0.5, 0.32, -0.42, 1.75, 1.05, m2); for (const [x, z] of [[0.3, 0.65], [-0.3, 0.65], [0.3, -0.65], [-0.3, -0.65]]) add(0.26, 0.8, 0.26, x, 0.4, z, m1); add(0.16, 0.16, 0.8, 0, 1.55, -1.25, m1); g.scale.setScalar(0.7); return g; };
-        const cat = c => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: c }); const add = (w, h, d, x, y, z, mm = m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mm); k.position.set(x, y, z); k.castShadow = true; g.add(k); }; add(0.62, 0.6, 1.3, 0, 0.78, 0); add(0.62, 0.56, 0.58, 0, 1.2, 0.82); add(0.16, 0.26, 0.14, 0.2, 1.58, 0.8); add(0.16, 0.26, 0.14, -0.2, 1.58, 0.8); add(0.12, 0.95, 0.12, 0, 1.35, -0.68); for (const [x, z] of [[0.2, 0.45], [-0.2, 0.45], [0.2, -0.45], [-0.2, -0.45]]) add(0.18, 0.5, 0.18, x, 0.25, z); add(0.1, 0.1, 0.04, 0.15, 1.25, 1.12, new THREE.MeshStandardMaterial({ color: 0xc8e04a, emissive: 0x405000 })); add(0.1, 0.1, 0.04, -0.15, 1.25, 1.12, new THREE.MeshStandardMaterial({ color: 0xc8e04a, emissive: 0x405000 })); g.scale.setScalar(0.7); return g; };
-        s.pets = [{ n: 'Roma', ...S.plaza, mk: () => dog('#c68a4c', '#8a5a2c') }, { n: 'Sienna', ...S.faro, mk: () => dog('#3a2c24', '#1a1412') }, { n: 'Boo', ...S.corso, mk: () => cat('#45454e') }];
+        s.pets = [{ n: 'Roma', ...S.plaza, mk: () => makePet('Roma') }, { n: 'Sienna', ...S.faro, mk: () => makePet('Sienna') }, { n: 'Boo', ...S.corso, mk: () => makePet('Boo') }]; homePets.forEach(m => (m.visible = false));
         s.got = 0; s.follow = [];
         for (const p of s.pets) { p.m = p.mk(); p.m.position.set(p.x, 0.17, p.z); scene.add(p.m); }
         setTargets(s.pets.map(p => ({ x: p.x, z: p.z }))); obj(this.title, 'Buscá a Roma, Sienna y Boo.');
       },
       update(s, dt) {
-        for (const p of s.pets) { if (p.got) continue; p.m.rotation.y += dt * 1.5; p.m.position.y = 0.17 + Math.abs(Math.sin(performance.now() / 160)) * 0.3;
+        for (const p of s.pets) { if (p.got) continue; p.m.rotation.y += dt * 1.5; p.m.position.y = 0.17 + Math.abs(Math.sin(performance.now() / 160)) * 0.15;
           if (near(p.x, p.z, 8)) { p.got = true; s.got++; beep(); toast('¡' + p.n + ' está con vos!'); s.follow.push(p); if (s.got < 3) { setTargets(s.pets.filter(q => !q.got).map(q => ({ x: q.x, z: q.z }))); obj(this.title, 'Faltan ' + (3 - s.got) + '. Seguí buscando.'); } else { setTargets([S.casa]); obj(this.title, 'Ya están las tres. Volvé a casa.'); } } }
         const c = ctrl();
-        s.follow.forEach((p, i) => { if (mode === 'car') { p.m.scale.setScalar(0.4); if (p.m.parent !== player.mesh.userData.tilt) { scene.remove(p.m); addRider(p.m, -0.5 + i * 0.5, 1.5, -0.6); p.m.rotation.set(0, 0, 0); } return; }
-          if (p.m.parent !== scene) { removeRider(p.m); scene.add(p.m); p.m.scale.setScalar(0.7); }
+        s.follow.forEach((p, i) => { if (mode === 'car') { p.m.scale.setScalar(0.9); if (p.m.parent !== player.mesh.userData.tilt) { scene.remove(p.m); addRider(p.m, -0.5 + i * 0.5, 1.48, -0.6); p.m.rotation.set(0, 0, 0); } return; }
+          if (p.m.parent !== scene) { removeRider(p.m); scene.add(p.m); p.m.scale.setScalar(1.5); }
           const tx = c.x - Math.sin(c.a) * (2 + i * 1.5), tz = c.z - Math.cos(c.a) * (2 + i * 1.5); const ox = p.x, oz = p.z; p.x += (tx - p.x) * Math.min(1, 3 * dt); p.z += (tz - p.z) * Math.min(1, 3 * dt); p.m.position.set(p.x, 0.17, p.z); if (Math.hypot(p.x - ox, p.z - oz) > 0.01) p.m.rotation.y = Math.atan2(p.x - ox, p.z - oz); });
         if (s.got >= 3 && near(S.casa.x, S.casa.z, 14)) return WIN;
       },
-      cleanup(s) { (s.pets || []).forEach(p => { removeRider(p.m); scene.remove(p.m); }); } },
+      cleanup(s) { (s.pets || []).forEach(p => { removeRider(p.m); scene.remove(p.m); }); homePets.forEach(m => (m.visible = true)); } },
     // heist chain
     { id: 'heist1', chain: true, title: 'El auto de escape', giver: 'Tío Cacho · Taller', color: '#3ddc97', at: S.taller, reward: 300,
       intro: 'Che, mitaí, tengo un plan grande: el Banco Taragüí, en la peatonal Junín. Pero primero necesito un auto que no sea el tuyo. Robate uno y traelo al taller, acá en el Libertad, sin la policía atrás.', win: 'Lindo auto. Lo pintamos y nadie se da cuenta.',
@@ -562,7 +596,9 @@ export function startGame({ gfx, world, L, isTouch, reduceMotion, save, persist 
   // ---------- camera ----------
   let camSnap = true, camMode = 0;
   const camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), probe = { x: 0, z: 0 };
+  let camOverride = null;
   function chaseCam(dt) {
+    if (camOverride) { camera.position.set(...camOverride[0]); camera.lookAt(...camOverride[1]); return; }
     const c = ctrl(); const fx = Math.sin(c.a), fz = Math.cos(c.a), y = mode === 'car' ? player.y : world.heightAt(hero);
     if (mode === 'car' && camMode === 1) { // hood camera
       camera.position.set(c.x + fx * 0.6, y + 1.35, c.z + fz * 0.6); camLook.set(c.x + fx * 20, y + 1.1, c.z + fz * 20); camera.lookAt(camLook); return;
@@ -642,5 +678,5 @@ export function startGame({ gfx, world, L, isTouch, reduceMotion, save, persist 
     const lightsOn = Math.sin(T * 14) > 0; VM.lightR.emissiveIntensity = lightsOn ? 4 : 0.2; VM.lightB.emissiveIntensity = lightsOn ? 0.2 : 4;
   }
   toast(save.done.length ? '¡Volviste, che! Seguí con las misiones.' : 'Bienvenido a Corrientes. Con F te bajás del auto y podés hablar con la gente.', false, 4.5);
-  return { update, get hour() { return hour; }, get rain() { return rainLevel; }, focus: () => ctrl(), get state() { return state; }, debug: { setHour: h => { hour = h; }, storm: () => { storm = 1; stormT = 60; }, ctrl, player: () => player, hero, traffic, peds, start: id => startMission(MISSIONS.find(m => m.id === id)), dyns, toggleCar, get mode() { return mode; }, S } };
+  return { update, get hour() { return hour; }, get rain() { return rainLevel; }, focus: () => ctrl(), get state() { return state; }, debug: { cam: (p, l) => { camOverride = p ? [p, l] : null; }, homePets, casaF: L.casa.f, setHour: h => { hour = h; }, storm: () => { storm = 1; stormT = 60; }, ctrl, player: () => player, hero, traffic, peds, start: id => startMission(MISSIONS.find(m => m.id === id)), dyns, toggleCar, get mode() { return mode; }, S } };
 }

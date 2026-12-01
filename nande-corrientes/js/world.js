@@ -212,7 +212,7 @@ export function buildWorld(scene, city, Q) {
       const u0 = worldUV ? uv(a0) : [0, dist * uvScale], u1 = worldUV ? uv(b0) : [1, dist * uvScale], u2 = worldUV ? uv(b1) : [1, (dist + d) * uvScale], u3 = worldUV ? uv(a1) : [0, (dist + d) * uvScale];
       // winding: make it face up
       const cr = (b0[0] - a0[0]) * (a1[1] - a0[1]) - (b0[1] - a0[1]) * (a1[0] - a0[0]);
-      if (cr > 0) gb.quad([a0[0], y, a0[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [a1[0], y, a1[1]], [0, 1, 0], u0, u1, u2, u3, col);
+      if (cr < 0) gb.quad([a0[0], y, a0[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [a1[0], y, a1[1]], [0, 1, 0], u0, u1, u2, u3, col);
       else gb.quad([a0[0], y, a0[1]], [a1[0], y, a1[1]], [b1[0], y, b1[1]], [b0[0], y, b0[1]], [0, 1, 0], u0, u3, u2, u1, col);
       dist += d;
     }
