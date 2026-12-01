@@ -1,0 +1,231 @@
+<meta charset="utf-8">
+<title>Ñande Corrientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: full-bleed 3D canvas; HUD pinned to the corners with safe-area insets; title is a poster on the left over a sunset scrim */
+:root{
+  --ink:#1a1024;
+  --panel:rgba(26,16,36,.8);
+  --line:rgba(255,226,196,.18);
+  --cream:#fff1dc;
+  --muted:#d8c2ae;
+  --lapacho:#ff5d9e;
+  --sun:#ffa94d;
+  --gold:#ffd23f;
+  --siren:#ff3d3d;
+  --sirenb:#3d8bff;
+  --ok:#5fd38d;
+  --water:#4fb3ff;
+  --display:"Bungee","Arial Black",Impact,system-ui,sans-serif;
+  --body:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important;}
+html,body{height:100%;}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--body);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
+#stage{position:fixed;inset:0;}
+#stage canvas{display:block;width:100%;height:100%;}
+button{font-family:var(--body);cursor:pointer;color:inherit;}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+
+.hud{position:fixed;inset:0;pointer-events:none;}
+.tl{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:46vw;}
+.money{font-family:var(--display);font-size:26px;line-height:1;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 14px rgba(0,0,0,.5);font-variant-numeric:tabular-nums;}
+.wanted{display:flex;gap:6px;}
+.wanted i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);}
+.wanted i.on{background:var(--siren);border-color:#fff;box-shadow:0 0 10px var(--siren);animation:flash .5s steps(2) infinite;}
+.wanted i.on:nth-child(2){animation-delay:.25s;}
+@keyframes flash{50%{background:var(--sirenb);box-shadow:0 0 10px var(--sirenb);}}
+.chip{font-size:12px;font-weight:700;background:var(--panel);border:1px solid var(--line);padding:4px 9px;border-radius:999px;color:var(--gold);font-variant-numeric:tabular-nums;}
+.chip.clock{color:var(--cream);}
+.chip.clock b{color:var(--sun);font-weight:800;}
+.chip.task{color:#ffb3d4;}
+.hyd{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 9px;}
+.hyd .bar{width:76px;height:6px;}
+.hyd .bar b{background:var(--water);}
+.hyd.low{color:#ffb38a;}
+.hyd.low .bar b{background:#ff7a2f;}
+.escape{font-size:12px;font-weight:700;color:var(--cream);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px;width:150px;}
+.escape .bar{margin-top:4px;}
+.tools{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto;}
+.tools button{font-size:12px;font-weight:700;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;}
+#minimap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);width:150px;height:150px;border-radius:20px;border:3px solid rgba(255,241,220,.85);box-shadow:0 8px 24px rgba(0,0,0,.45);background:#46553a;}
+.objective{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 420px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;}
+.obj-title{font-family:var(--display);font-size:13px;letter-spacing:.04em;color:var(--lapacho);text-transform:uppercase;}
+.obj-text{font-size:15px;line-height:1.35;margin-top:3px;text-wrap:balance;}
+.obj-row{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:12px;font-weight:700;color:var(--muted);}
+.obj-row .bar{flex:1;}
+.obj-timer{font-family:var(--display);font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums;margin-top:6px;}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;}
+.bar b{display:block;height:100%;width:50%;border-radius:99px;background:var(--ok);}
+.speedo{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);text-align:right;line-height:1;}
+.speedo b{font-family:var(--display);font-size:44px;font-weight:400;text-shadow:0 3px 0 rgba(0,0,0,.5);font-variant-numeric:tabular-nums;}
+.speedo small{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.12em;}
+.radio{position:absolute;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font-size:12px;font-weight:800;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--sun);}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.96);max-width:min(560px,88vw);text-align:center;font-weight:800;font-size:20px;line-height:1.25;padding:10px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);opacity:0;transition:opacity .25s,transform .25s;}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.toast.big{font-family:var(--display);font-weight:400;font-size:clamp(40px,9vw,88px);background:none;border:none;color:var(--gold);text-shadow:0 4px 0 #b2245f,0 0 30px rgba(0,0,0,.6);}
+.speech{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);width:min(520px,calc(100vw - 32px));background:#fff4e2;color:#2a1606;border-radius:16px;padding:10px 14px;font-size:16px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.4);box-sizing:border-box;}
+.speech b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#b2245f;}
+.caption{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);width:min(560px,calc(100vw - 32px));text-align:center;font-size:14px;font-weight:600;line-height:1.35;color:var(--cream);text-shadow:0 1px 3px #000,0 0 8px #000;box-sizing:border-box;}
+.caption b{color:var(--sun);}
+.phone{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:min(280px,calc(100vw - 32px));background:#f7f1ff;color:#20142c;border-radius:18px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;gap:10px;align-items:flex-start;transform:translateY(0);transition:transform .3s,opacity .3s;box-sizing:border-box;}
+.phone.off{transform:translateY(140%);opacity:0;}
+.phone .av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--lapacho);color:#fff;display:grid;place-items:center;font-weight:800;}
+.phone p{margin:0;font-size:14px;line-height:1.35;}
+.phone small{display:block;font-size:11px;font-weight:800;color:#8a5aa8;letter-spacing:.06em;margin-bottom:2px;}
+#prompt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);pointer-events:auto;font-weight:800;font-size:16px;background:var(--gold);color:#2a1606;border:none;border-radius:14px;padding:12px 18px;box-shadow:0 6px 0 #b8860b,0 10px 24px rgba(0,0,0,.4);max-width:calc(100vw - 40px);}
+#prompt small{display:block;font-weight:600;font-size:12px;opacity:.75;}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 45%,rgba(255,90,20,.55) 100%);opacity:0;transition:opacity .6s;}
+.flashfx{position:fixed;inset:0;pointer-events:none;background:#e8eeff;opacity:0;}
+
+.touch{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;}
+.touch .grp{display:flex;gap:10px;align-items:flex-end;pointer-events:auto;}
+.tbtn{width:74px;height:74px;border-radius:22px;border:2px solid rgba(255,241,220,.5);background:rgba(26,16,36,.55);font-family:var(--display);font-size:22px;touch-action:none;}
+.tbtn.on{background:rgba(255,93,158,.6);border-color:#fff;}
+.tbtn.gas{width:86px;height:110px;background:rgba(95,211,141,.35);}
+.tbtn.small{width:62px;height:52px;font-size:11px;font-family:var(--body);font-weight:800;}
+.stack{display:flex;flex-direction:column;gap:8px;}
+body.is-touch .speedo{bottom:calc(env(safe-area-inset-bottom,0px) + 150px);}
+body.is-touch .radio{bottom:calc(env(safe-area-inset-bottom,0px) + 214px);}
+body.is-touch #prompt{bottom:calc(env(safe-area-inset-bottom,0px) + 140px);}
+body.is-touch .speech{bottom:calc(env(safe-area-inset-bottom,0px) + 200px);}
+body.is-touch .caption{bottom:calc(env(safe-area-inset-bottom,0px) + 260px);}
+body.is-touch .phone{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);}
+body.is-touch .phone.off{transform:translate(-50%,-160%);}
+
+.card-wrap{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,8,24,.55);padding:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.card{width:min(460px,100%);background:#22142e;border:1px solid var(--line);border-radius:20px;padding:22px 22px 20px;box-shadow:0 30px 80px rgba(0,0,0,.55);box-sizing:border-box;}
+.kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);}
+.card h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.05;margin:8px 0 10px;color:var(--cream);text-wrap:balance;}
+.card p.body{margin:0;font-size:16px;line-height:1.5;color:var(--muted);}
+.card .reward{margin:12px 0 0;font-family:var(--display);color:var(--gold);font-size:18px;}
+.card-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+.play{font-weight:800;font-size:17px;background:var(--lapacho);color:#fff;border:none;border-radius:14px;padding:13px 22px;box-shadow:0 5px 0 #a8215a;}
+.ghost{font-weight:700;font-size:15px;background:transparent;border:1px solid var(--line);border-radius:14px;padding:12px 18px;color:var(--cream);}
+.title{position:fixed;inset:0;display:flex;align-items:flex-end;background:linear-gradient(90deg,rgba(26,16,36,.94) 0%,rgba(26,16,36,.72) 38%,rgba(26,16,36,0) 72%);overflow:auto;}
+.title-inner{width:min(560px,100%);padding:28px max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(24px,env(safe-area-inset-left,0px));box-sizing:border-box;}
+.title h1{margin:6px 0 10px;font-family:var(--display);font-weight:400;line-height:.88;font-size:clamp(48px,10vw,104px);display:flex;flex-direction:column;}
+.title h1 span:first-child{color:var(--gold);}
+.title h1 span:last-child{background:linear-gradient(90deg,var(--lapacho),var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:.62em;}
+.lede{font-size:17px;line-height:1.5;color:var(--muted);margin:0 0 14px;max-width:48ch;}
+.feats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px;padding:0;list-style:none;}
+.feats li{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--cream);background:rgba(255,255,255,.05);}
+.keys{font-size:13px;line-height:1.7;color:var(--muted);margin:16px 0 0;}
+.keys kbd{font-family:var(--body);font-weight:700;font-size:12px;background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--cream);}
+.err{color:var(--gold);font-weight:700;}
+@media (max-width:760px){
+  .objective{left:calc(env(safe-area-inset-left,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);transform:none;width:auto;top:calc(env(safe-area-inset-top,0px) + 196px);padding:8px 12px 10px;}
+  .obj-text{font-size:14px;}
+  #minimap{width:118px;height:118px;}
+  .money{font-size:22px;}
+  .tl{gap:4px;}
+  .title{background:linear-gradient(0deg,rgba(26,16,36,.96) 0%,rgba(26,16,36,.82) 60%,rgba(26,16,36,.1) 100%);}
+}
+@media (max-width:440px){
+  .touch .grp{gap:8px;}
+  .tbtn{width:60px;height:62px;border-radius:18px;font-size:19px;}
+  .tbtn.gas{width:70px;height:96px;}
+  .tbtn.small{width:54px;height:44px;font-size:10px;}
+  .toast{font-size:16px;}
+  .speech{font-size:14px;}
+}
+@media (prefers-reduced-motion:reduce){ .wanted i.on{animation:none;} .toast,.phone{transition:none;} }
+
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 30% 20%,#3a2a5a 0%,#1a1024 60%);z-index:5;}
+.load-inner{text-align:center;padding:0 24px;}
+.load-title{font-family:var(--display);font-weight:400;font-size:clamp(40px,8vw,84px);margin:8px 0 14px;background:linear-gradient(90deg,var(--gold),var(--lapacho),var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1;}
+.load-text{color:var(--muted);font-size:16px;min-height:1.4em;}
+.quality{display:flex;align-items:center;gap:6px;margin:0 0 16px;flex-wrap:wrap;}
+.quality span{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);margin-right:4px;}
+.quality button{font-size:14px;font-weight:700;background:rgba(255,255,255,.06);border:2px solid var(--line);border-radius:10px;padding:7px 14px;color:var(--cream);}
+.quality button[aria-pressed="true"]{border-color:var(--gold);background:rgba(255,210,63,.12);}
+.credit{font-size:11px;color:var(--muted);opacity:.75;margin:10px 0 0;}
+</style>
+
+<div id="stage"></div>
+<div class="vignette" id="vignette"></div>
+<div class="flashfx" id="flashfx"></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="tl">
+    <div class="money" id="money">$100</div>
+    <div class="wanted" id="wanted" aria-label="Nivel de búsqueda policial"><i></i><i></i><i></i></div>
+    <div class="chip clock" id="clock">17:30 · <b>Atardecer</b></div>
+    <div class="hyd" id="hyd">Hidratación <div class="bar"><b id="hydBar"></b></div></div>
+    <div class="chip" id="goldCount">Carpinchos dorados 0/10</div>
+    <div class="chip task" id="florTask" hidden></div>
+    <div class="escape" id="escape" hidden>Perdiendo a la policía<div class="bar"><b id="escapeBar"></b></div></div>
+    <div class="tools">
+      <button id="btnMute" type="button">Sonido: sí</button>
+      <button id="btnRadio" type="button">Radio</button>
+      <button id="btnReset" type="button">Reubicar</button>
+      <button id="btnQuit" type="button" hidden>Abandonar misión</button>
+    </div>
+  </div>
+  <div class="objective" id="objective" hidden>
+    <div class="obj-title" id="objTitle"></div>
+    <div class="obj-text" id="objText"></div>
+    <div class="obj-row" id="objMeterWrap" hidden><span id="objMeterLabel"></span><div class="bar"><b id="objMeter"></b></div></div>
+    <div class="obj-timer" id="objTimer"></div>
+  </div>
+  <canvas id="minimap" width="300" height="300"></canvas>
+  <div class="speedo" id="speedo"><b id="speed">0</b><small>KM/H</small></div>
+  <div class="radio" id="radioChip" hidden></div>
+  <div class="caption" id="caption" hidden></div>
+  <div class="speech" id="speech" hidden><b id="speechName"></b><span id="speechText"></span></div>
+  <div class="phone off" id="phone"><div class="av">F</div><div><small>FLOR · MENSAJE</small><p id="phoneText"></p></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button id="prompt" type="button" hidden></button>
+  <div class="touch" id="touch" hidden>
+    <div class="grp">
+      <button class="tbtn" data-k="left" type="button" aria-label="Girar a la izquierda">◀</button>
+      <button class="tbtn" data-k="right" type="button" aria-label="Girar a la derecha">▶</button>
+    </div>
+    <div class="grp">
+      <div class="stack">
+        <button class="tbtn small" data-k="car" type="button" id="tCar">Bajar</button>
+        <button class="tbtn small" data-k="horn" type="button" id="tHorn">Bocina</button>
+        <button class="tbtn small" data-k="hb" type="button" id="tHb">Derrape</button>
+      </div>
+      <button class="tbtn" data-k="brake" type="button" aria-label="Frenar o ir para atrás">▼</button>
+      <button class="tbtn gas" data-k="gas" type="button" aria-label="Acelerar o caminar">▲</button>
+    </div>
+  </div>
+</div>
+
+<div class="card-wrap" id="card" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+    <p class="kicker" id="cardKicker"></p>
+    <h2 id="cardTitle"></h2>
+    <p class="body" id="cardBody"></p>
+    <p class="reward" id="cardReward"></p>
+    <div class="card-actions">
+      <button id="cardPrimary" class="play" type="button"></button>
+      <button id="cardSecondary" class="ghost" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loading"><div class="load-inner"><p class="kicker">Taragüí · Corrientes</p><h1 class="load-title">Ñande Corrientes</h1><p id="loadText" class="load-text">Cargando…</p></div></div>
+<div class="title" id="title" hidden>
+  <div class="title-inner">
+    <p class="kicker">Taragüí · Corrientes · Argentina</p>
+    <h1><span>Ñande</span><span>Corrientes</span></h1>
+    <p class="lede">La ciudad real, calle por calle. Manejá por la Costanera y la 3 de Abril, bajate y hablá con la gente, robate un auto, cruzá el Puente Belgrano a Chaco y planeá el golpe al Banco Taragüí a la hora de la siesta. Y respetá a los carpinchos.</p>
+    <ul class="feats">
+      <li>Calles reales de Corrientes</li><li>14 misiones</li><li>Robo al banco</li><li>Siesta</li><li>Día y noche</li><li>Tormentas</li><li>Radio con chamamé</li><li>Chipero en bici</li><li>Carpinchos</li>
+    </ul>
+    <div class="quality" role="group" aria-label="Calidad gráfica"><span>Gráficos</span><button type="button" data-q="alta">Alta</button><button type="button" data-q="media">Media</button><button type="button" data-q="baja">Baja</button></div>
+    <button id="play" class="play" type="button">¡Jaha! Jugar</button>
+    <p class="err" id="loadErr" hidden>No se pudo cargar el motor 3D. Revisá la conexión y recargá la página.</p>
+    <p class="keys" id="keysHelp"><kbd>W</kbd><kbd>↑</kbd> acelerar o caminar · <kbd>S</kbd><kbd>↓</kbd> frenar · <kbd>A</kbd><kbd>D</kbd> girar · <kbd>Espacio</kbd> derrape o correr · <kbd>F</kbd> bajar o subir al auto · <kbd>E</kbd> hablar y acciones · <kbd>Q</kbd> radio · <kbd>H</kbd> bocina · <kbd>R</kbd> reubicar · <kbd>C</kbd> cámara</p>
+    <p class="credit">Mapa: © colaboradores de OpenStreetMap (ODbL).</p>
+  </div>
+</div>
+
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
